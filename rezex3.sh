@@ -1,15 +1,24 @@
 #!/bin/bash
 
-cat /etc/hosts | while read ip nume etc
+verifica_ip() {
+    host=$1
+    ip=$2
+    dns=$3
+
+    nslookup "$host" "$dns" | grep -Fxq "Address: $ip"
+}
+
+dns=$1
+
+while read -r ip nume
 do
-        if [ -z "$ip" ]; then
-                continue
-        fi
-        if [ "$ip" == "#" ]; then
-                break
-        fi
-        rez=$(nslookup "$nume" 2>/dev/null | awk '/Address: / {ip=$2} END {print ip}')
-        if [ -n "$rez" ] && [ "$rez"  != "$ip"  ]; then
-                echo "Bogus IP for $nume in /etc/hosts!"
-        fi
-done
+    if [ -z "$ip" ] || [[ "$ip" == \#* ]]
+    then
+        continue
+    fi
+
+    if ! verifica_ip "$nume" "$ip" "$dns"
+    then
+        echo "Bogus IP for $nume in /etc/hosts!"
+    fi
+done < /etc/hosts
